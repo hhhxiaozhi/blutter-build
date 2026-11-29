@@ -11,59 +11,46 @@ jobs:
           python-version: '3.12'
       - name: Install Python deps
         run: pip install pyelftools requests py7zr
-      - name: Patch blutter (Dart 3.x symbol name)
+      - name: Patch blutter
         run: python ci_patch.py
       - name: Init Windows env (capstone + icu)
         run: python scripts/init_env_win.py
-      - name: Show cmake/ninja availability
-        run: |
-          cmake --version
-          ninja --version
-          where cl 2>nul || echo "cl not in PATH"
-          dir "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Tools\MSVC" 2>nul || dir "C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\VC\Tools\MSVC" 2>nul || echo "no MSVC found"
-      - name: Setup MSVC environment
-        shell: pwsh
-        run: |
-          # Import VS dev env
-          $vsPath = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise"
-          if (-not (Test-Path $vsPath)) { $vsPath = "C:\Program Files\Microsoft Visual Studio\2022\Community" }
-          if (-not (Test-Path $vsPath)) { $vsPath = "C:\Program Files\Microsoft Visual Studio\2022\Professional" }
-          Write-Host "VS path: $vsPath"
-          $vcvars = "$vsPath\VC\Auxiliary\Build\vcvars64.bat"
-          Write-Host "vcvars: $vcvars exists=$(Test-Path $vcvars)"
-          # Create a setup script that captures the environment
-          $setupScript = @'
-          @echo off
-          call "'$vcvars'"
-          set
-          '@
-          Set-Content -Path msvc_env.bat -Value $setupScript
-          # Run and capture env vars
-          cmd /c "msvc_env.bat > msvc_env.txt 2>&1"
-          Write-Host "env captured"
-      - name: Build Dart VM + blutter with MSVC env
+      - name: Build Dart VM and blutter (hardcoded 3.13.1)
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" 2>nul || call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" 2>nul
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" 2>nul
+          if not defined VCINSTALLDIR (
+            call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" 2>nul
+          )
+          if not defined VCINSTALLDIR (
+            call "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat" 2>nul
+          )
+          echo CL location:
           where cl
+          echo CMake location:
           where cmake
+          echo Ninja location:
           where ninja
-          python blutter.py target output --rebuild 2>&1
-          if exist output\pp.txt (echo BLUTTER_OK) else (echo BLUTTER_MAYBE_FAILED)
-      - name: Upload blutter exe + all output
+          echo PATH=%PATH%
+          python build_hardcoded.py 2>&1
+          echo BUILD_EXIT=%ERRORLEVEL%
+      - name: Upload blutter exe package
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: blutter-exe-package
+          name: blutter-exe
           path: |
             bin/
-            output/
-            build.log
+            external/capstone/
+            external/icu-windows/include/
+            external/icu-windows/lib64/
           if-no-files-found: warn
-      - name: Also upload build dir if exe exists
-        if: always()
+      - name: Upload build dir for debugging
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: blutter-build-artifacts
-          path: build/
-          if-no-files-found: warn
+          name: build-debug
+          path: |
+            build/
+            dartsdk/
+          if-no-files-found: ignore
