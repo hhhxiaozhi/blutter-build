@@ -132,7 +132,7 @@ print(f'package lib: {pkg_lib} ({os.path.getsize(pkg_lib) if os.path.exists(pkg_
 # ============ [8] compat macros ============
 try:
     from blutter import find_compat_macro
-    compat_macros = find_compat_macro(info.version, False)
+    compat_macros = find_compat_macro(info.version, True)
     print(f'compat macros: {compat_macros}')
 except Exception as e:
     print(f'find_compat_macro error: {e}')
@@ -151,6 +151,7 @@ cmake_args2 = [
     '-DNAME_SUFFIX=',
     '-DCMAKE_BUILD_TYPE=Release',
     f'-DICU_ROOT={icu_abs}',
+    '-DNO_CODE_ANALYSIS=1',
 ] + compat_macros
 
 print(f'blutter cmake: {cmake_args2}')
