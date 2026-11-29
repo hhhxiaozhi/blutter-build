@@ -23,11 +23,25 @@ jobs:
         shell: cmd
         run: |
           where cl 2>nul && echo MSVC_OK || echo MSVC_MISSING
-          cl 2>&1 | findstr /i "Version" || echo no_cl_version
           where cmake && where ninja
       - name: Build
         shell: cmd
         run: python build_hardcoded.py 2>&1
+      - name: Analyze libapp.so
+        shell: cmd
+        run: |
+          if not exist bin\blutter_dartvm3.13.1_android_arm64.exe (echo NO_EXE & exit /b 1)
+          bin\blutter_dartvm3.13.1_android_arm64.exe -i target\libapp.so -o output
+          echo ANALYZE_EXIT=%ERRORLEVEL%
+          if exist output\pp.txt (echo PP_OK) else (echo NO_PP)
+      - name: Upload analysis output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blutter-analysis
+          path: |
+            output/
+          if-no-files-found: warn
       - name: Upload blutter exe
         if: always()
         uses: actions/upload-artifact@v4
