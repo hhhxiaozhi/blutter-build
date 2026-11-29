@@ -9,48 +9,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
       - name: Install Python deps
         run: pip install pyelftools requests py7zr
       - name: Patch blutter
         run: python ci_patch.py
-      - name: Init Windows env (capstone + icu)
+      - name: Init Windows env
         run: python scripts/init_env_win.py
-      - name: Build Dart VM and blutter (hardcoded 3.13.1)
+      - name: Verify MSVC
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" 2>nul
-          if not defined VCINSTALLDIR (
-            call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" 2>nul
-          )
-          if not defined VCINSTALLDIR (
-            call "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat" 2>nul
-          )
-          echo CL location:
-          where cl
-          echo CMake location:
-          where cmake
-          echo Ninja location:
-          where ninja
-          echo PATH=%PATH%
-          python build_hardcoded.py 2>&1
-          echo BUILD_EXIT=%ERRORLEVEL%
-      - name: Upload blutter exe package
+          where cl 2>nul && echo MSVC_OK || echo MSVC_MISSING
+          cl 2>&1 | findstr /i "Version" || echo no_cl_version
+          where cmake && where ninja
+      - name: Build
+        shell: cmd
+        run: python build_hardcoded.py 2>&1
+      - name: Upload blutter exe
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: blutter-exe
           path: |
             bin/
-            external/capstone/
-            external/icu-windows/include/
-            external/icu-windows/lib64/
           if-no-files-found: warn
-      - name: Upload build dir for debugging
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-debug
-          path: |
-            build/
-            dartsdk/
-          if-no-files-found: ignore
