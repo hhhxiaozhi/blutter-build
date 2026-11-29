@@ -12,6 +12,9 @@ endif()
 
 set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/../../packages" CACHE PATH "" FORCE)
 
+# Fix: Windows basetyps.h defines interface as struct macro
+add_compile_options(-Dinterface=interface)
+
 if (MSVC)
 	set(ICU_ROOT "${PROJECT_SOURCE_DIR}/../../external/icu-windows")
 elseif (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
