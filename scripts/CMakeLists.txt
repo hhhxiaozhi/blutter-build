@@ -16,6 +16,8 @@ set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/../../packages" CACHE PATH "" FO
 add_compile_options(-Dinterface=interface)
 
 if (MSVC)
+	add_compile_options(/Zc:preprocessor)
+
 	set(ICU_ROOT "${PROJECT_SOURCE_DIR}/../../external/icu-windows")
 elseif (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
 	set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "" FORCE)
