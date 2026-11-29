@@ -24,6 +24,28 @@ info = DartLibInfo(
 clonedir = checkout_dart(info)
 print(f'Dart SDK at: {clonedir}')
 
+# ==== interface param name patch (Windows basetyps.h #define interface struct) ====
+import re, glob
+vm_dir = os.path.join(clonedir, 'runtime', 'vm')
+patched = 0
+for f in glob.glob(vm_dir + '/**/*.h', recursive=True) + glob.glob(vm_dir + '/**/*.cc', recursive=True):
+    try:
+        txt2 = open(f, encoding='utf-8', errors='replace').read()
+    except:
+        continue
+    orig = txt2
+    txt2 = re.sub(r'(const\s+\w+&\s+)interface', r'interface_cls', txt2)
+    txt2 = re.sub(r'(const\s+\w+\*\s+)interface', r'interface_cls', txt2)
+    txt2 = re.sub(r'(\w+&\s+)interface\s*=', r'interface_cls =', txt2)
+    if txt2 != orig:
+        txt2 = re.sub(r'interface(\s*[\.\^,;)])', r'interface_cls', txt2)
+    if txt2 != orig:
+        open(f, 'w', encoding='utf-8').write(txt2)
+        patched += 1
+        print(f'  patched: {os.path.basename(f)}')
+print(f'interface patch: {patched} files')
+
+
 # ============ [2] Determine C++ standard ============
 run_clang_tidy = os.path.join(clonedir, 'runtime', 'tools', 'run_clang_tidy.dart')
 cpp_std = '17'
